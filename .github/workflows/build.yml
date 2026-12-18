@@ -11,6 +11,19 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Cari project (unzip kalau perlu)
+        run: |
+          if [ ! -f settings.gradle.kts ] && [ -f JejakBuka.zip ]; then
+            unzip -q JejakBuka.zip
+          fi
+          F=$(find . -name settings.gradle.kts -not -path "./.git/*" | head -n1)
+          if [ -z "$F" ]; then
+            echo "settings.gradle.kts tidak ditemukan. Upload JejakBuka.zip ke repo."
+            ls -R
+            exit 1
+          fi
+          echo "PROJECT_DIR=$(dirname "$F")" >> "$GITHUB_ENV"
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -21,9 +34,10 @@ jobs:
           gradle-version: 8.9
 
       - name: Build debug APK
+        working-directory: ${{ env.PROJECT_DIR }}
         run: gradle assembleDebug --no-daemon
 
       - uses: actions/upload-artifact@v4
         with:
           name: JejakBuka-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/app-debug.apk
